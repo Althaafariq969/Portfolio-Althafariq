@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#02040a" />
+    <title>Althafariq Mikail Sandika | Portofolio</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230b132b'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%234fa3ff' stroke-width='4'/%3E%3Ctext x='32' y='39' text-anchor='middle' fill='%23ffffff' font-family='Inter,Arial,sans-serif' font-size='22' font-weight='800'%3EA%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .pc .shot {
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+        display: flex;
+        align-items: flex-end;
+      }
+
+      .pc .shot img.project-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        z-index: 0;
+      }
+
+      .pc .shot .shot-overlay {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        padding: 14px 16px;
+        background: linear-gradient(
+          to top,
+          rgba(5, 8, 22, 0.92),
+          rgba(5, 8, 22, 0.25)
+        );
+        font-weight: 700;
+      }
+
+      .pc .shot .shot-overlay span {
+        display: block;
+        font-size: 12px;
+        font-weight: 400;
+        opacity: 0.85;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- SCROLL PROGRESS BAR -->
+    <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+
+    <!-- CUSTOM CURSOR GLOW (DESKTOP ONLY) -->
+    <div id="cursorGlow" class="cursor-glow" aria-hidden="true"></div>
+
+    <!-- ==================== THE DIGITAL UNIVERSE PRELOADER ==================== -->
+    <div
+      id="universePreloader"
+      class="universe-preloader"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading portfolio experience"
+    >
+      <canvas
+        id="universeCanvas"
+        class="universe-canvas"
+        aria-hidden="true"
+      ></canvas>
+      <div class="universe-vignette" aria-hidden="true"></div>
+
+      <div class="universe-hud">
+        <div id="universePercent" class="universe-percent">00%</div>
+        <div id="universeStatus" class="universe-status">
+          ESTABLISHING CONNECTION
+        </div>
+      </div>
+
+      <footer class="universe-meta" aria-hidden="true">
+        <span class="universe-line"></span>
+        <span class="universe-brand">ALTHAFARIQ®</span>
+        <span class="universe-role">PERSONAL DEVELOPER PORTFOLIO</span>
+      </footer>
+    </div>
+
+    <canvas id="stars" aria-hidden="true"></canvas>
+
+    <!-- Floating glassmorphic pill navigation -->
+    <nav aria-label="Navigasi utama">
+      <a href="#home" class="on">Home</a>
+      <a href="#about">About</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#contact">Contact</a>
+      <button id="snd" type="button" aria-label="Suara" data-i="spk"></button>
+    </nav>
+
+    <main id="app-markup">
+      <!-- HOME -->
+      <section id="home" class="reveal-item">
+        <div>
+          <h1><span class="grad">Althafariq</span><br />Mikail Sandika</h1>
+          <p class="role">Front-End Web &amp; MikroTik Network Enthusiast</p>
+          <p class="lead">
+            Siswa kelas 10 SMA (2026/2027) dan alumni Kelas 9A Angkatan ke-2 SMP
+            Bina Qurani IBS (lulus 2026) di lingkungan boarding school dengan
+            akar kuat di Bogor dan Bekasi. Membangun antarmuka web murni dengan
+            HTML5 semantik, CSS3, dan Vanilla JavaScript tanpa framework CSS,
+            serta mengelola jaringan lokal MikroTik RB2011 via Winbox.
+          </p>
+          <div class="row">
+            <a class="btn pri" href="#portfolio">
+              Lihat Projek <span data-i="arr"></span>
+            </a>
+            <a class="btn" href="#contact">
+              Hubungi Althaf <span data-i="snd2"></span>
+            </a>
+          </div>
+          <div class="find">
+            FIND ME
+            <a
+              class="sq"
+              href="https://github.com/Althaafariq969"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub Althaafariq969"
+              data-i="gh"
+            ></a>
+            <a
+              class="sq"
+              href="https://instagram.com/althaafariq969"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              data-i="ig"
+            ></a>
+            <a
+              class="sq"
+              href="https://tiktok.com/@althaafariq969"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok"
+              data-i="mus"
+            ></a>
+          </div>
+        </div>
+
+        <!-- Draggable lanyard ID card -->
+        <div class="lw" id="lw">
+          <div class="strap" id="strap"></div>
+          <div class="id" id="idc">
+            <div class="clip"></div>
+            <div class="top">
+              <b>KELAS 10 · 2026/2027</b>
+              <b>BOGOR &amp; BEKASI</b>
+            </div>
+            <div class="dv">ALTHAF ID</div>
+            <div class="ph" id="lanyardPhotoSlot">
+              <img
+                class="custom-id-photo"
+                id="lanyardImg"
+                src="image/althaf.jpeg"
+                alt="Foto Althafariq"
+              />
+              <div class="nm">@Althaafariq969</div>
+            </div>
+            <div class="ft">
+              <span>EDUSPACE</span>
+              <small>HTML · CSS · JS</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== INTERACTIVE EARTH ==================== -->
+      <section id="earth-experience" class="earth-section">
+        <div class="earth-content">
+          <span class="earth-eyebrow">BEYOND THE DIGITAL WORLD</span>
+
+          <div class="earth-scene" id="earthScene">
+            <div class="earth-glow"></div>
+            <div id="earthCanvas"></div>
+          </div>
+
+          <h2 class="earth-title">A WORLD OF POSSIBILITIES.</h2>
+
+          <p class="earth-description">
+            Exploring ideas. Building possibilities.
+          </p>
+
+          <a href="#about" class="earth-scroll">
+            <span class="earth-scroll-line"></span>
+            SCROLL TO EXPLORE
+          </a>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section id="about" class="reveal-item">
+        <h2 class="t">About Me</h2>
+        <div class="ab">
+          <div>
+            <div class="hi"><span>Hi,</span> I'm<br /><span>Althaf</span></div>
+            <p>
+              Fokus bikin website bersih dan responsif pakai
+              <b>HTML5, CSS3, dan Vanilla JavaScript</b> tanpa framework CSS
+              seperti Tailwind atau Bootstrap, dengan variabel jelas dan logika
+              <code>if-else</code> / <code>switch-case</code> yang mudah
+              dijelaskan saat presentasi.
+            </p>
+            <p>
+              Di luar coding, gua ngulik konfigurasi <b>MikroTik RB2011</b> via
+              Winbox (dual modem provider, custom SSID, captive portal hotspot,
+              dan pembatasan bandwidth per user), belajar kosakata &amp; Nahwu
+              Bahasa Arab, main Roblox, dan mini soccer.
+            </p>
+          </div>
+
+          <div class="avatar" id="aboutAvatarSlot">
+            <img
+              class="custom-about-photo"
+              id="aboutImg"
+              src="image/althaf.jpeg"
+              alt="Foto Profil Althafariq"
+            />
+          </div>
+
+          <div>
+            <p>
+              Berpengalaman ngerjain projek web bareng tim seperti
+              <b>EduSpace</b> (Kelompok 3 bareng Ghassan &amp; Fairuz dengan 9
+              modul, mini quiz timer 5 detik, dan study tracker),
+              <b>Portfolio-Mbappe</b>, <b>SawitGo</b>, <b>E-Report</b>,
+              kalkulator ongkir ekspedisi, dan sistem kasir kantin otomatis.
+            </p>
+            <div class="row">
+              <a class="btn pri" href="#contact">Hubungi</a>
+              <a class="btn out" href="#portfolio">Lihat Projek</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div>
+            <h3>Pendidikan</h3>
+            <div class="item">
+              <div class="logo">SMA</div>
+              <div>
+                <h4>Siswa SMA · Kelas 10</h4>
+                <small>Tahun Ajaran 2026/2027 · IDN Boarding School</small>
+                <em>Front-End &amp; Jaringan</em>
+              </div>
+            </div>
+            <div class="item">
+              <div class="logo">BQ</div>
+              <div>
+                <h4>SMP Bina Qurani IBS</h4>
+                <small>Kelas 9A · Angkatan ke-2 (Lulus 2026)</small>
+                <em>Bogor</em>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3>Program &amp; Aktivitas</h3>
+            <div class="item">
+              <div class="logo">DC</div>
+              <div>
+                <h4>Coding Camp 2026 &amp; IDCamp 2025</h4>
+                <small>Dicoding · Front-End, Full-Stack &amp; AI</small>
+                <em>2025 – 2026</em>
+              </div>
+            </div>
+            <div class="item">
+              <div class="logo">K3</div>
+              <div>
+                <h4>Tim Projek EduSpace (Kelompok 3)</h4>
+                <small>Landing Page, Katalog 9 Modul, Quiz &amp; Tracker</small>
+                <em>Nov 2026</em>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="h">
+              <div class="n" data-c="9">0</div>
+              <div class="ic" data-i="code"></div>
+            </div>
+            <div>
+              <b>MODUL EDUSPACE</b>
+              <span class="d"
+                >HTML/CSS, JS/DOM, Nahwu, Arab, Jaringan, Presentasi, Agama,
+                MTK, IPS</span
+              >
+            </div>
+          </div>
+
+          <div class="stat">
+            <div class="h">
+              <div class="n" data-c="5">0</div>
+              <div class="ic" data-i="proj"></div>
+            </div>
+            <div>
+              <b>PROJEK &amp; APPS</b>
+              <span class="d"
+                >EduSpace, SawitGo, E-Report, Kasir &amp; Ongkir</span
+              >
+            </div>
+          </div>
+
+          <div class="stat">
+            <div class="h">
+              <div class="n" data-c="2011">0</div>
+              <div class="ic" data-i="net"></div>
+            </div>
+            <div>
+              <b>MIKROTIK LAB</b>
+              <span class="d"
+                >RouterBoard RB2011 · Dual Modem &amp; Hotspot</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- MUSIC PLAYLIST + SPOTIFY DECK -->
+        <div class="music">
+          <div>
+            <h2>Playlist<br /><span>coding</span> &amp; Santai</h2>
+            <p>
+              Playlist <strong>Chill</strong> milik Althaafaariq siap diputar
+              langsung di player di samping. Bisa pilih lagu dari daftar di
+              dalam embed atau ubah ukuran tampilan player.
+            </p>
+            <a
+              class="btn pri"
+              href="https://open.spotify.com/playlist/2wN7vAZgm4foJyIoBfKRZd?si=dcb3a0e1658c4da2"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Buka di Spotify
+            </a>
+          </div>
+
+          <div class="spotify-deck" id="spotifyDeck">
+            <div class="spotify-top-strip">
+              <div class="spotify-live-tag">
+                <span class="eq-bars" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                </span>
+                <span>NIGHT CODING SESSION</span>
+              </div>
+              <button
+                type="button"
+                class="spotify-chip-btn"
+                id="toggleEmbedHeight"
+              >
+                Compact
+              </button>
+            </div>
+
+            <div class="spotify-head">
+              <div>
+                <span class="spotify-badge">Curated Mix</span>
+                <h3>Chill</h3>
+                <small>Althaafaariq · 2wN7vAZgm4foJyIoBfKRZd</small>
+              </div>
+            </div>
+
+            <div class="spotify-frame-wrap">
+              <iframe
+                id="spotifyEmbed"
+                data-testid="embed-iframe"
+                src="https://open.spotify.com/embed/playlist/2wN7vAZgm4foJyIoBfKRZd?utm_source=generator&theme=0"
+                height="352"
+                allowfullscreen=""
+                allow="
+                  autoplay;
+                  clipboard-write;
+                  encrypted-media;
+                  fullscreen;
+                  picture-in-picture;
+                "
+                loading="lazy"
+                title="Spotify Playlist Chill - Althaafaariq"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PORTFOLIO (REDESIGNED SHOWCASE) -->
+      <section id="portfolio" class="reveal-item portfolio-showcase">
+        <div class="pf-header">
+          <span class="pf-kicker">SELECTED WORKS &amp; CAPABILITIES</span>
+          <h2 class="t pf-heading">Portfolio</h2>
+          <p class="pf-subtitle">
+            Eksperimen antarmuka murni HTML5, CSS3, dan Vanilla JavaScript
+            dengan fokus pada struktur jelas, responsivitas, dan alur
+            interaktif.
+          </p>
+        </div>
+
+        <div
+          class="tabs pf-tabs"
+          role="tablist"
+          aria-label="Kategori Portfolio"
+        >
+          <button type="button" class="on" data-tab="projects" role="tab">
+            Projek <small>03</small>
+          </button>
+          <button type="button" data-tab="skills" role="tab">
+            Skills <small>07</small>
+          </button>
+        </div>
+
+        <div class="grid pf-grid" id="tab-projects">
+          <article class="pc pf-card" data-project="sawitgo">
+            <div class="pf-card-top">
+              <span class="pf-index">01</span>
+              <span class="pf-cat">DIRECTORY WEB</span>
+            </div>
+
+            <div class="shot pf-frame">
+              <img
+                class="project-photo"
+                src="image/sawit.png"
+                alt="Preview website SawitGo"
+              />
+              <div class="shot-overlay pf-overlay">
+                <strong>SawitGo</strong>
+                <span>Multi-Page HTML5 &amp; CSS3 Directory</span>
+              </div>
+            </div>
+
+            <div class="pf-body">
+              <h3>SawitGo</h3>
+              <p>
+                Website direktori dan layanan perkebunan kelapa sawit
+                multi-halaman yang dibangun menggunakan HTML5 dan CSS3 murni.
+              </p>
+            </div>
+
+            <div class="pf-stack-row" aria-label="Teknologi SawitGo">
+              <span>HTML5</span>
+              <span>CSS3</span>
+              <span>Vercel</span>
+            </div>
+
+            <div class="row pf-actions">
+              <button
+                type="button"
+                class="btn detail-btn pf-btn-ghost"
+                data-open-modal="sawitgo"
+              >
+                Preview Detail
+              </button>
+              <a
+                class="btn pri pf-btn-live"
+                href="https://sawitgo.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Kunjungi <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="pc pf-card" data-project="ereport">
+            <div class="pf-card-top">
+              <span class="pf-index">02</span>
+              <span class="pf-cat">ACADEMIC SYSTEM</span>
+            </div>
+
+            <div class="shot pf-frame">
+              <img
+                class="project-photo"
+                src="image/e-report.png"
+                alt="Preview aplikasi E-Report Althafariq"
+              />
+              <div class="shot-overlay pf-overlay">
+                <strong>E-Report Althafariq</strong>
+                <span>Digital Report &amp; Academic Web</span>
+              </div>
+            </div>
+
+            <div class="pf-body">
+              <h3>E-Report</h3>
+              <p>
+                Aplikasi laporan digital berbasis web dengan tampilan bersih,
+                terstruktur, dan responsif untuk kebutuhan akademik.
+              </p>
+            </div>
+
+            <div class="pf-stack-row" aria-label="Teknologi E-Report">
+              <span>HTML5</span>
+              <span>CSS3</span>
+              <span>Vanilla JS</span>
+            </div>
+
+            <div class="row pf-actions">
+              <button
+                type="button"
+                class="btn detail-btn pf-btn-ghost"
+                data-open-modal="ereport"
+              >
+                Preview Detail
+              </button>
+              <a
+                class="btn pri pf-btn-live"
+                href="https://e-report-althafariq.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Kunjungi <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="pc pf-card" data-project="eduspace">
+            <div class="pf-card-top">
+              <span class="pf-index">03</span>
+              <span class="pf-cat">LEARNING PORTAL</span>
+            </div>
+
+            <div class="shot pf-frame">
+              <img
+                class="project-photo"
+                src="image/edu.png"
+                alt="Preview portal EduSpace Kelompok 3"
+              />
+              <div class="shot-overlay pf-overlay">
+                <strong>EduSpace Kelompok 3</strong>
+                <span>Landing Page · Katalog 9 Modul · Quiz · Tracker</span>
+              </div>
+            </div>
+
+            <div class="pf-body">
+              <h3>EduSpace</h3>
+              <p>
+                Website edukasi &amp; produktivitas kelas 10 Kelompok 3 bareng
+                Ghassan dan Fairuz dengan katalog kelas, kuis, dan study
+                tracker.
+              </p>
+            </div>
+
+            <div class="pf-stack-row" aria-label="Teknologi EduSpace">
+              <span>HTML5</span>
+              <span>CSS3</span>
+              <span>Vanilla JS</span>
+            </div>
+
+            <div class="row pf-actions">
+              <button
+                type="button"
+                class="btn detail-btn pf-btn-ghost"
+                data-open-modal="eduspace"
+              >
+                Preview Detail
+              </button>
+              <a
+                class="btn pri pf-btn-live"
+                href="https://eduspace-kelompok3.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Kunjungi <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <div class="chips pf-skills" id="tab-skills" hidden>
+          <span>HTML5 Semantik</span>
+          <span>CSS3 Murni (Grid &amp; Flex)</span>
+          <span>Vanilla JavaScript (DOM &amp; LocalStorage)</span>
+          <span>Git &amp; GitHub</span>
+          <span>Vercel &amp; GitHub Pages</span>
+          <span>MikroTik RB2011 &amp; Winbox</span>
+          <span>Bahasa Arab &amp; Nahwu</span>
+        </div>
+      </section>
+
+      <!-- CONTACT & COMMENTS -->
+      <section id="contact" class="reveal-item">
+        <h2 class="t">Contact</h2>
+
+        <div class="ct">
+          <div class="box">
+            <h3>Kirim Pesan</h3>
+            <p class="sub">
+              Ada pertanyaan projek atau kolaborasi? Tulis aja di sini.
+            </p>
+            <form id="contactForm" novalidate>
+              <label for="cName">Nama</label>
+              <div class="in">
+                <input
+                  id="cName"
+                  type="text"
+                  placeholder="Nama kamu"
+                  required
+                />
+              </div>
+
+              <label for="cEmail">Email</label>
+              <div class="in">
+                <input
+                  id="cEmail"
+                  type="email"
+                  placeholder="nama@email.com"
+                  required
+                />
+              </div>
+
+              <label for="cMsg">Pesan</label>
+              <div class="in">
+                <textarea
+                  id="cMsg"
+                  placeholder="Tulis pesan kamu..."
+                  required
+                ></textarea>
+              </div>
+
+              <button class="btn" type="submit">Kirim Pesan</button>
+            </form>
+
+            <!-- KONFIRMASI RINGKASAN PESAN TERKIRIM -->
+            <div id="contactReceipt" class="contact-receipt" hidden></div>
+
+            <a
+              class="so"
+              href="https://instagram.com/althaafariq969"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span data-i="ig"></span>
+              <div>
+                <strong>Instagram</strong>
+                <small>@althaafariq969</small>
+              </div>
+            </a>
+
+            <a
+              class="so"
+              href="https://github.com/Althaafariq969"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span data-i="gh"></span>
+              <div>
+                <strong>GitHub</strong>
+                <small>Althaafariq969</small>
+              </div>
+            </a>
+          </div>
+
+          <div class="box">
+            <h3>Guestbook / Komentar</h3>
+            <p class="sub">
+              Tinggalkan jejak atau feedback buat portofolio ini.
+            </p>
+            <form id="commentForm" novalidate>
+              <label for="cmName">Nama</label>
+              <div class="in">
+                <input
+                  id="cmName"
+                  type="text"
+                  placeholder="Nama kamu"
+                  required
+                />
+              </div>
+
+              <label for="cmText">Komentar</label>
+              <div class="in">
+                <textarea
+                  id="cmText"
+                  placeholder="Tulis komentar..."
+                  required
+                ></textarea>
+              </div>
+
+              <label class="up" for="cmAvatar">
+                <span>Upload Avatar (Opsional, maks 300KB)</span>
+              </label>
+              <input id="cmAvatar" type="file" accept="image/*" hidden />
+              <span class="sz" id="cmAvatarName">Belum ada avatar dipilih</span>
+
+              <button class="btn" type="submit">Posting Komentar</button>
+            </form>
+
+            <!-- FILTER / SEARCH KOMENTAR -->
+            <div class="in comment-search-wrap">
+              <input
+                id="commentSearch"
+                type="search"
+                placeholder="Cari nama atau isi komentar..."
+                aria-label="Cari komentar"
+              />
+            </div>
+
+            <!-- SARAN NAMA OTOMATIS SAAT MENCARI -->
+            <div
+              id="commentSuggestions"
+              class="comment-suggestions"
+              hidden
+            ></div>
+
+            <div id="list"></div>
+            <button class="more" id="loadMore" type="button" hidden>
+              Tampilkan lebih banyak
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER RINGKAS -->
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div>
+          <strong>Althafariq Mikail Sandika</strong>
+          <span>· @Althaafariq969 · HTML5 · CSS3 · Vanilla JS</span>
+        </div>
+        <div class="site-footer-links">
+          <a href="#home">Home</a>
+          <a href="#about">About</a>
+          <a href="#portfolio">Portfolio</a>
+          <a href="#contact">Contact</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- PROJECT DETAIL MODAL -->
+    <div
+      id="projectModal"
+      class="pj-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+      hidden
+    >
+      <div class="pj-modal-backdrop" id="modalBackdrop"></div>
+      <div class="pj-modal-card">
+        <button
+          type="button"
+          class="pj-modal-close"
+          id="closeModal"
+          aria-label="Tutup detail projek"
+        >
+          ✕
+        </button>
+        <img id="modalImg" src="" alt="" class="pj-modal-img" />
+        <span id="modalTag" class="pj-modal-tag">PROJECT DETAIL</span>
+        <h3 id="modalTitle"></h3>
+        <p id="modalDesc"></p>
+        <div id="modalStack" class="pj-modal-stack"></div>
+        <div class="row" style="margin-top: 16px">
+          <a
+            id="modalLink"
+            class="btn pri"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buka Live Web ↗
+          </a>
+          <button type="button" class="btn" id="copyModalLink">
+            Salin Link
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING QUICK ACTIONS (COPY HANDLE + BACK TO TOP) -->
+    <div class="floating-actions" aria-label="Aksi cepat">
+      <button
+        type="button"
+        class="fab-btn"
+        id="copyHandleBtn"
+        title="Salin handle @Althaafariq969"
+      >
+        @
+      </button>
+      <button
+        type="button"
+        class="fab-btn"
+        id="backToTopBtn"
+        title="Kembali ke atas"
+      >
+        ↑
+      </button>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script
+      src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
+      defer
+    ></script>
+    <script src="script.js" defer></script>
+  </body>
+</html>
