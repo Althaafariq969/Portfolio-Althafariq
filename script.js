@@ -2160,3 +2160,187 @@
     );
   }
 })();
+
+/* preloader.js
+   Dimuat TANPA defer, tepat setelah markup #universePreloader,
+   jadi hitungan mulai detik pertama dan tidak ikut macet oleh script berat. */
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var pre = document.getElementById("universePreloader");
+  var pctEl = document.getElementById("universePercent");
+  var statusEl = document.getElementById("universeStatus");
+  var cv = document.getElementById("universeCanvas");
+
+  function markDone() {
+    root.classList.remove("du-locked");
+    root.classList.add("du-done");
+    window.dispatchEvent(new Event("du:done"));
+  }
+
+  if (!pre || !pctEl) {
+    markDone();
+    return;
+  }
+
+  var reduced =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var DURATION = reduced ? 500 : 2600;
+  var ctx = cv && !reduced ? cv.getContext("2d") : null;
+  var W = 0;
+  var H = 0;
+  var nodes = [];
+  var STATUS = [
+    [0, "ESTABLISHING CONNECTION"],
+    [12, "BUILDING DIGITAL UNIVERSE"],
+    [40, "INITIALIZING INTERFACE"],
+    [75, "SYNCING EXPERIENCE"],
+    [100, "EXPERIENCE READY"],
+  ];
+
+  root.classList.add("du-locked");
+
+  function setup() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    if (!ctx) return;
+    var d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.floor(W * d);
+    cv.height = Math.floor(H * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    var n = W < 640 ? 32 : 60;
+    nodes = [];
+    for (var i = 0; i < n; i++) {
+      nodes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        r: 0.8 + Math.random() * 1.4,
+      });
+    }
+  }
+  setup();
+  window.addEventListener("resize", setup, { passive: true });
+
+  function draw(p) {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
+    var cx = W / 2;
+    var cy = H / 2;
+    var link = Math.max(90, Math.min(W, H) * 0.16);
+    var R = Math.min(W, H) * 0.14 * (0.7 + 0.3 * p);
+    var g = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.7);
+    g.addColorStop(0, "rgba(154,223,255," + 0.14 * p + ")");
+    g.addColorStop(1, "rgba(79,163,255,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.7, 0, 6.2832);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(154,223,255," + 0.28 * p + ")";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 6.2832);
+    ctx.stroke();
+
+    var i, j, a, b;
+    for (i = 0; i < nodes.length; i++) {
+      a = nodes[i];
+      a.vx = (a.vx + (cx - a.x) * 0.00002 * p) * 0.995;
+      a.vy = (a.vy + (cy - a.y) * 0.00002 * p) * 0.995;
+      a.x += a.vx;
+      a.y += a.vy;
+      if (a.x < -10) a.x = W + 10;
+      else if (a.x > W + 10) a.x = -10;
+      if (a.y < -10) a.y = H + 10;
+      else if (a.y > H + 10) a.y = -10;
+      ctx.fillStyle = "rgba(182,226,255,0.7)";
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, 6.2832);
+      ctx.fill();
+    }
+
+    ctx.lineWidth = 0.8;
+    for (i = 0; i < nodes.length; i++) {
+      a = nodes[i];
+      for (j = i + 1; j < nodes.length; j++) {
+        b = nodes[j];
+        var dx = a.x - b.x;
+        var dy = a.y - b.y;
+        var d2 = dx * dx + dy * dy;
+        if (d2 < link * link) {
+          ctx.strokeStyle =
+            "rgba(79,163,255," +
+            (1 - Math.sqrt(d2) / link) * 0.22 * (0.3 + p) +
+            ")";
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function label(n) {
+    var s = STATUS[0][1];
+    for (var k = 0; k < STATUS.length; k++) {
+      if (n >= STATUS[k][0]) s = STATUS[k][1];
+    }
+    return s;
+  }
+
+  var shown = 0;
+  var t0 = 0;
+  var lastLabel = "";
+  var finished = false;
+
+  function ease(t) {
+    return 0.5 - 0.5 * Math.cos(Math.PI * t);
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    window.removeEventListener("resize", setup);
+    setTimeout(
+      function () {
+        pre.classList.add("is-opening");
+        root.classList.remove("du-locked");
+        setTimeout(function () {
+          pre.hidden = true;
+          markDone();
+        }, 650);
+      },
+      reduced ? 0 : 250,
+    );
+  }
+
+  function frame(now) {
+    if (!t0) t0 = now;
+    var target = Math.round(100 * ease(Math.min(1, (now - t0) / DURATION)));
+    // Maksimal +1 per frame: setiap angka 1,2,3,...,100 pasti tampil, tidak ada yang loncat.
+    if (shown < target) shown++;
+
+    pctEl.textContent = (shown < 10 ? "0" : "") + shown + "%";
+    if (statusEl) {
+      var l = label(shown);
+      if (l !== lastLabel) {
+        statusEl.textContent = l;
+        lastLabel = l;
+      }
+    }
+
+    draw(shown / 100);
+
+    if (shown >= 100) {
+      finish();
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
