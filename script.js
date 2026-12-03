@@ -887,773 +887,652 @@
 
     rafHandle = requestAnimationFrame(loop);
   })();
-  /* ==================== ULTRA REALISTIC 3D EARTH EXPERIENCE ==================== */
-  (function initUltraEarthExperience() {
-    const sectionEl = document.getElementById("earth-experience");
-    const sceneWrapEl = document.getElementById("earthScene");
-    const canvasHostEl = document.getElementById("earthCanvas");
 
-    if (!sectionEl || !sceneWrapEl || !canvasHostEl) {
+  /* =====================================================
+     ALTHAFARIQ — REALISTIC 3D EARTH EXPERIENCE
+     Three.js r128
+  ===================================================== */
+
+  (function initRealisticEarth() {
+    const section = document.getElementById("earth-experience");
+    const sceneHost = document.getElementById("earthScene");
+    const canvasHost = document.getElementById("earthCanvas");
+
+    if (!section || !sceneHost || !canvasHost || !window.THREE) {
+      console.warn("Earth experience: Three.js or HTML element missing.");
       return;
     }
 
-    const scrollCueLink = sectionEl.querySelector(".earth-scroll");
-    const reducedMotion =
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (canvasHost.dataset.earthInitialized === "true") return;
+    canvasHost.dataset.earthInitialized = "true";
 
+    const THREE = window.THREE;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const isMobile = window.matchMedia("(max-width: 700px)").matches;
+
+    /* ================= TEXTURES ================= */
+
+    const TEXTURES = {
+      day: "https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",
+
+      normal:
+        "https://threejs.org/examples/textures/planets/earth_normal_2048.jpg",
+
+      specular:
+        "https://threejs.org/examples/textures/planets/earth_specular_2048.jpg",
+
+      clouds:
+        "https://threejs.org/examples/textures/planets/earth_clouds_1024.png",
+
+      night:
+        "https://threejs.org/examples/textures/planets/earth_lights_2048.png",
+    };
+
+    /* ================= VARIABLES ================= */
+
+    let renderer;
+    let scene;
+    let camera;
+
+    let earthGroup;
+    let earthMesh;
+    let cloudMesh;
+    let satelliteGroup;
+
+    let animationId = 0;
     let isVisible = false;
     let isDisposed = false;
-    let rafId = 0;
 
-    let targetPointerX = 0;
-    let targetPointerY = 0;
-    let smoothPointerX = 0;
-    let smoothPointerY = 0;
+    let dragActive = false;
+    let previousPointerX = 0;
 
-    let targetHover = 0;
-    let smoothHover = 0;
+    let targetRotationY = 0;
+    let targetRotationX = 0;
 
-    let isDragging = false;
-    let lastX = 0;
-    let dragVelocityY = 0;
+    let currentRotationY = 0;
+    let currentRotationX = 0;
 
-    let targetScrollP = 0;
-    let smoothScrollP = 0;
+    let satelliteAngle = 0;
 
-    function clamp(v, min, max) {
-      return Math.max(min, Math.min(max, v));
-    }
+    const clock = new THREE.Clock();
 
-    function lerp(a, b, t) {
-      return a + (b - a) * t;
-    }
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-    function hash(x, y) {
-      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-      return s - Math.floor(s);
-    }
+    const lerp = (a, b, t) => a + (b - a) * t;
 
-    function noise2D(x, y) {
-      const ix = Math.floor(x);
-      const iy = Math.floor(y);
-      const fx = x - ix;
-      const fy = y - iy;
-      const ux = fx * fx * (3 - 2 * fx);
-      const uy = fy * fy * (3 - 2 * fy);
+    /* ================= TEXTURE LOADER ================= */
 
-      return lerp(
-        lerp(hash(ix, iy), hash(ix + 1, iy), ux),
-        lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), ux),
-        uy,
-      );
-    }
+    const textureLoader = new THREE.TextureLoader();
 
-    function fbm3D(nx, ny, nz, octaves) {
-      let val = 0;
-      let amp = 0.5;
-      let freq = 1;
-      for (let i = 0; i < octaves; i++) {
-        const n1 = noise2D(
-          nx * freq + nz * 0.65 * freq,
-          ny * freq + nx * 0.4 * freq,
-        );
-        const n2 = noise2D(
-          nz * freq - ny * 0.55 * freq,
-          ny * freq + nz * 0.35 * freq,
-        );
-        val += amp * (n1 * 0.65 + n2 * 0.35);
-        freq *= 2.05;
-        amp *= 0.5;
-      }
-      return val;
-    }
+    textureLoader.setCrossOrigin("anonymous");
 
-    function buildHighResEarthMaps() {
-      const width = 1024;
-      const height = 512;
-
-      const dayCanvas = document.createElement("canvas");
-      dayCanvas.width = width;
-      dayCanvas.height = height;
-      const dayCtx = dayCanvas.getContext("2d");
-
-      const nightCanvas = document.createElement("canvas");
-      nightCanvas.width = width;
-      nightCanvas.height = height;
-      const nightCtx = nightCanvas.getContext("2d");
-
-      const cloudsCanvas = document.createElement("canvas");
-      cloudsCanvas.width = width;
-      cloudsCanvas.height = height;
-      const cloudsCtx = cloudsCanvas.getContext("2d");
-
-      const bumpCanvas = document.createElement("canvas");
-      bumpCanvas.width = width;
-      bumpCanvas.height = height;
-      const bumpCtx = bumpCanvas.getContext("2d");
-
-      const dayImg = dayCtx.createImageData(width, height);
-      const nightImg = nightCtx.createImageData(width, height);
-      const cloudsImg = cloudsCtx.createImageData(width, height);
-      const bumpImg = bumpCtx.createImageData(width, height);
-
-      for (let y = 0; y < height; y++) {
-        const v = y / (height - 1);
-        const lat = (v - 0.5) * Math.PI;
-        const cosLat = Math.cos(lat);
-        const sinLat = Math.sin(lat);
-        const polar = Math.pow(Math.abs(v - 0.5) * 2, 3.4);
-
-        for (let x = 0; x < width; x++) {
-          const u = x / width;
-          const lon = u * Math.PI * 2;
-
-          const sx = Math.cos(lon) * cosLat;
-          const sy = sinLat;
-          const sz = Math.sin(lon) * cosLat;
-
-          const continentBase = fbm3D(
-            sx * 2.1 + 3.2,
-            sy * 2.1 - 1.4,
-            sz * 2.1 + 2.7,
-            4,
-          );
-          const ridgeDetail = fbm3D(
-            sx * 7.5 - 2.1,
-            sy * 7.5 + 4.3,
-            sz * 7.5 - 5.2,
-            3,
-          );
-          const elev = continentBase * 0.82 + ridgeDetail * 0.18;
-
-          const idx = (y * width + x) * 4;
-          const coastLevel = 0.525;
-
-          let dr, dg, db;
-          let bumpVal = 20;
-          let cityIntensity = 0;
-
-          if (elev > coastLevel) {
-            const hNorm = clamp((elev - coastLevel) / 0.25, 0, 1);
-            const aridFactor = clamp(
-              1 - Math.abs(Math.abs(lat) - 0.42) * 3.1,
-              0,
-              1,
+    function loadTexture(url, isColorTexture = false) {
+      return new Promise((resolve, reject) => {
+        textureLoader.load(
+          url,
+          (texture) => {
+            texture.anisotropy = Math.min(
+              8,
+              renderer.capabilities.getMaxAnisotropy(),
             );
-            dr = Math.round(lerp(lerp(28, 76, aridFactor), 132, hNorm));
-            dg = Math.round(lerp(lerp(56, 70, aridFactor), 144, hNorm));
-            db = Math.round(lerp(lerp(72, 68, aridFactor), 162, hNorm));
-            bumpVal = Math.round(lerp(110, 255, hNorm));
 
-            const cluster = noise2D(
-              u * 96 + ridgeDetail * 6,
-              v * 48 - continentBase * 5,
-            );
-            const microGrid = hash(Math.floor(u * 340), Math.floor(v * 170));
-            if (hNorm < 0.65 && cluster > 0.66 && microGrid > 0.56) {
-              cityIntensity = clamp((cluster - 0.66) * 4.2, 0, 1);
+            if (isColorTexture && THREE.sRGBEncoding) {
+              texture.encoding = THREE.sRGBEncoding;
             }
-          } else {
-            const seaNorm = clamp(elev / coastLevel, 0, 1);
-            const shelf = Math.pow(seaNorm, 2.2);
-            dr = Math.round(lerp(5, 24, shelf));
-            dg = Math.round(lerp(16, 86, shelf));
-            db = Math.round(lerp(42, 168, shelf));
-            bumpVal = Math.round(lerp(12, 54, shelf));
-          }
 
-          if (polar > 0.58) {
-            const ice = clamp((polar - 0.58) / 0.42, 0, 1) * 0.72;
-            dr = Math.round(lerp(dr, 212, ice));
-            dg = Math.round(lerp(dg, 232, ice));
-            db = Math.round(lerp(db, 252, ice));
-            cityIntensity *= 1 - ice;
-          }
-
-          dayImg.data[idx] = dr;
-          dayImg.data[idx + 1] = dg;
-          dayImg.data[idx + 2] = db;
-          dayImg.data[idx + 3] = 255;
-
-          bumpImg.data[idx] = bumpVal;
-          bumpImg.data[idx + 1] = bumpVal;
-          bumpImg.data[idx + 2] = bumpVal;
-          bumpImg.data[idx + 3] = 255;
-
-          const glow = cityIntensity > 0 ? Math.pow(cityIntensity, 1.35) : 0;
-          nightImg.data[idx] = Math.round(clamp(glow * 255, 0, 255));
-          nightImg.data[idx + 1] = Math.round(clamp(glow * 206, 0, 255));
-          nightImg.data[idx + 2] = Math.round(
-            clamp(glow * 145 + glow * 75, 0, 255),
-          );
-          nightImg.data[idx + 3] = 255;
-
-          const swirlWarp = fbm3D(
-            sx * 3.4 - 4.1,
-            sy * 3.4 + 2.2,
-            sz * 3.4 - 1.8,
-            3,
-          );
-          const cloudNoise = fbm3D(
-            sx * 4.6 + swirlWarp * 1.15,
-            sy * 4.8 - swirlWarp * 0.85,
-            sz * 4.6 + swirlWarp * 0.95,
-            4,
-          );
-          const cloudAlpha =
-            cloudNoise > 0.555
-              ? Math.round(clamp((cloudNoise - 0.555) / 0.25, 0, 1) * 210)
-              : 0;
-
-          cloudsImg.data[idx] = 228;
-          cloudsImg.data[idx + 1] = 240;
-          cloudsImg.data[idx + 2] = 255;
-          cloudsImg.data[idx + 3] = cloudAlpha;
-        }
-      }
-
-      dayCtx.putImageData(dayImg, 0, 0);
-      nightCtx.putImageData(nightImg, 0, 0);
-      cloudsCtx.putImageData(cloudsImg, 0, 0);
-      bumpCtx.putImageData(bumpImg, 0, 0);
-
-      return { dayCanvas, nightCanvas, cloudsCanvas, bumpCanvas };
+            resolve(texture);
+          },
+          undefined,
+          reject,
+        );
+      });
     }
 
-    function updateScrollProgress() {
-      if (reducedMotion) {
-        targetScrollP = 0;
-        sectionEl.style.setProperty("--earth-scroll-progress", "0");
-        sectionEl.style.setProperty("--earth-scroll-scale", "1");
-        sectionEl.style.setProperty("--earth-scroll-y", "0px");
-        sectionEl.style.setProperty("--earth-hud-opacity", "1");
-        return;
+    /* ================= ATMOSPHERE ================= */
+
+    function createAtmosphere() {
+      const geometry = new THREE.SphereGeometry(1.105, 64, 64);
+
+      const material = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+
+          void main() {
+            vec4 mvPosition =
+              modelViewMatrix * vec4(position, 1.0);
+
+            vNormal = normalize(normalMatrix * normal);
+            vViewPosition = -mvPosition.xyz;
+
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+
+        fragmentShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+
+          void main() {
+            vec3 normal = normalize(vNormal);
+            vec3 viewDirection = normalize(vViewPosition);
+
+            float fresnel = pow(
+              1.0 - max(dot(normal, viewDirection), 0.0),
+              2.35
+            );
+
+            float rim = smoothstep(0.02, 0.92, fresnel);
+
+            vec3 blue = mix(
+              vec3(0.055, 0.22, 0.62),
+              vec3(0.30, 0.72, 1.0),
+              fresnel
+            );
+
+            gl_FragColor = vec4(blue, rim * 0.68);
+          }
+        `,
+      });
+
+      return new THREE.Mesh(geometry, material);
+    }
+
+    /* ================= NIGHT LIGHTS ================= */
+
+    function createNightLayer(texture) {
+      const geometry = new THREE.SphereGeometry(1.003, 64, 64);
+
+      const material = new THREE.ShaderMaterial({
+        uniforms: {
+          uNightMap: { value: texture },
+
+          uSunDirection: {
+            value: new THREE.Vector3(5, 2.2, 5).normalize(),
+          },
+        },
+
+        transparent: true,
+        depthWrite: false,
+
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+
+          void main() {
+            vUv = uv;
+
+            vec4 worldPosition =
+              modelMatrix * vec4(position, 1.0);
+
+            vWorldNormal = normalize(
+              mat3(modelMatrix) * normal
+            );
+
+            gl_Position =
+              projectionMatrix * viewMatrix * worldPosition;
+          }
+        `,
+
+        fragmentShader: `
+          uniform sampler2D uNightMap;
+          uniform vec3 uSunDirection;
+
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+
+          void main() {
+            float daylight = dot(
+              normalize(vWorldNormal),
+              normalize(uSunDirection)
+            );
+
+            float nightMask =
+              1.0 - smoothstep(-0.18, 0.16, daylight);
+
+            vec3 lights = texture2D(uNightMap, vUv).rgb;
+
+            float lightStrength = max(
+              max(lights.r, lights.g),
+              lights.b
+            );
+
+            float alpha =
+              nightMask *
+              smoothstep(0.035, 0.22, lightStrength) *
+              0.92;
+
+            gl_FragColor = vec4(lights * 1.45, alpha);
+          }
+        `,
+      });
+
+      return new THREE.Mesh(geometry, material);
+    }
+
+    /* ================= SATELLITE ================= */
+
+    function createSatellite() {
+      const group = new THREE.Group();
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.075, 0.075, 0.12),
+
+        new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          metalness: 0.72,
+          roughness: 0.3,
+        }),
+      );
+
+      group.add(body);
+
+      const panelMaterial = new THREE.MeshBasicMaterial({
+        color: 0x4f9dff,
+        side: THREE.DoubleSide,
+      });
+
+      const panelGeometry = new THREE.BoxGeometry(0.24, 0.008, 0.12);
+
+      const leftPanel = new THREE.Mesh(panelGeometry, panelMaterial);
+
+      const rightPanel = new THREE.Mesh(panelGeometry, panelMaterial);
+
+      leftPanel.position.x = -0.16;
+      rightPanel.position.x = 0.16;
+
+      group.add(leftPanel, rightPanel);
+
+      const orbitPoints = [];
+
+      for (let i = 0; i <= 180; i++) {
+        const angle = (i / 180) * Math.PI * 2;
+
+        orbitPoints.push(
+          new THREE.Vector3(Math.cos(angle) * 1.55, Math.sin(angle) * 1.38, 0),
+        );
       }
 
-      const rect = sectionEl.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const start = vh * 0.18;
-      const end = -rect.height * 0.62;
-      targetScrollP = clamp(
-        (start - rect.top) / Math.max(1, start - end),
+      const orbitGeometry = new THREE.BufferGeometry().setFromPoints(
+        orbitPoints,
+      );
+
+      const orbitMaterial = new THREE.LineBasicMaterial({
+        color: 0x70baff,
+        transparent: true,
+        opacity: 0.24,
+      });
+
+      const orbit = new THREE.LineLoop(orbitGeometry, orbitMaterial);
+
+      orbit.rotation.set(
+        THREE.MathUtils.degToRad(66),
         0,
-        1,
+        THREE.MathUtils.degToRad(-18),
       );
+
+      earthGroup.add(orbit);
+
+      group.scale.setScalar(0.82);
+
+      earthGroup.add(group);
+
+      return group;
     }
 
-    function applyScrollCssVars() {
-      if (reducedMotion) {
-        return;
-      }
-      smoothScrollP = lerp(smoothScrollP, targetScrollP, 0.09);
+    /* ================= BUILD EARTH ================= */
 
-      const scale = 1 - smoothScrollP * 0.14;
-      const translateY = -smoothScrollP * 40;
-      const hudOpacity = clamp(
-        1 - Math.pow(smoothScrollP, 1.35) * 0.72,
-        0.22,
-        1,
-      );
-
-      sectionEl.style.setProperty(
-        "--earth-scroll-progress",
-        smoothScrollP.toFixed(4),
-      );
-      sectionEl.style.setProperty("--earth-scroll-scale", scale.toFixed(4));
-      sectionEl.style.setProperty(
-        "--earth-scroll-y",
-        translateY.toFixed(2) + "px",
-      );
-      sectionEl.style.setProperty("--earth-hud-opacity", hudOpacity.toFixed(4));
-    }
-
-    function updatePointerNorm(clientX, clientY) {
-      const rect = sceneWrapEl.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      const radius = Math.max(120, Math.min(rect.width, rect.height) * 0.5);
-
-      targetPointerX = clamp((clientX - cx) / radius, -1.35, 1.35);
-      targetPointerY = clamp((clientY - cy) / radius, -1.35, 1.35);
-
-      const dist = Math.hypot(clientX - cx, clientY - cy);
-      targetHover = dist <= radius * 0.78 ? 1 : 0;
-    }
-
-    function initThreeScene() {
-      const THREE = window.THREE;
-      if (!THREE || !THREE.WebGLRenderer) {
-        return null;
-      }
-
-      let renderer;
+    async function buildEarth() {
       try {
         renderer = new THREE.WebGLRenderer({
-          antialias: true,
           alpha: true,
-          premultipliedAlpha: true,
+          antialias: !isMobile,
           powerPreference: "high-performance",
         });
-      } catch (e) {
-        return null;
+      } catch (error) {
+        canvasHost.innerHTML =
+          '<p class="earth-fallback">3D Earth is not supported by this browser.</p>';
+
+        return;
       }
 
       renderer.setClearColor(0x000000, 0);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      if (THREE.SRGBColorSpace) {
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.65),
+      );
+
+      if (THREE.sRGBEncoding) {
+        renderer.outputEncoding = THREE.sRGBEncoding;
       }
 
-      canvasHostEl.innerHTML = "";
-      canvasHostEl.appendChild(renderer.domElement);
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-      const baseCamZ = 4.35;
-      camera.position.set(0, 0, baseCamZ);
-
-      const planetSystem = new THREE.Group();
-      planetSystem.position.set(0, 0, 0);
-      planetSystem.rotation.z = THREE.MathUtils.degToRad(-14);
-      scene.add(planetSystem);
-
-      const maps = buildHighResEarthMaps();
-
-      const dayTex = new THREE.CanvasTexture(maps.dayCanvas);
-      dayTex.wrapS = THREE.RepeatWrapping;
-      dayTex.wrapT = THREE.ClampToEdgeWrapping;
-      dayTex.anisotropy = 4;
-      if (THREE.SRGBColorSpace) dayTex.colorSpace = THREE.SRGBColorSpace;
-
-      const nightTex = new THREE.CanvasTexture(maps.nightCanvas);
-      nightTex.wrapS = THREE.RepeatWrapping;
-      nightTex.wrapT = THREE.ClampToEdgeWrapping;
-      nightTex.anisotropy = 4;
-      if (THREE.SRGBColorSpace) nightTex.colorSpace = THREE.SRGBColorSpace;
-
-      const cloudsTex = new THREE.CanvasTexture(maps.cloudsCanvas);
-      cloudsTex.wrapS = THREE.RepeatWrapping;
-      cloudsTex.wrapT = THREE.ClampToEdgeWrapping;
-      cloudsTex.anisotropy = 4;
-      if (THREE.SRGBColorSpace) cloudsTex.colorSpace = THREE.SRGBColorSpace;
-
-      const sunDir = new THREE.Vector3(0.42, 0.34, 0.84).normalize();
-
-      const earthGeo = new THREE.SphereGeometry(1.14, 72, 72);
-      const earthMat = new THREE.ShaderMaterial({
-        uniforms: {
-          uDayMap: { value: dayTex },
-          uNightMap: { value: nightTex },
-          uCloudsMap: { value: cloudsTex },
-          uSunDir: { value: sunDir },
-          uCloudSpin: { value: 0 },
-          uHoverBoost: { value: 0 },
-          uRimColor: { value: new THREE.Color(0x4fa3ff) },
-          uRimBright: { value: new THREE.Color(0xbce4ff) },
-        },
-        vertexShader: [
-          "varying vec2 vUv;",
-          "varying vec3 vWorldNormal;",
-          "varying vec3 vViewDir;",
-          "void main() {",
-          "  vUv = uv;",
-          "  vec4 worldPos = modelMatrix * vec4(position, 1.0);",
-          "  vWorldNormal = normalize(mat3(modelMatrix) * normal);",
-          "  vViewDir = normalize(cameraPosition - worldPos.xyz);",
-          "  gl_Position = projectionMatrix * viewMatrix * worldPos;",
-          "}",
-        ].join("\n"),
-        fragmentShader: [
-          "uniform sampler2D uDayMap;",
-          "uniform sampler2D uNightMap;",
-          "uniform sampler2D uCloudsMap;",
-          "uniform vec3 uSunDir;",
-          "uniform float uCloudSpin;",
-          "uniform float uHoverBoost;",
-          "uniform vec3 uRimColor;",
-          "uniform vec3 uRimBright;",
-          "varying vec2 vUv;",
-          "varying vec3 vWorldNormal;",
-          "varying vec3 vViewDir;",
-          "void main() {",
-          "  vec3 n = normalize(vWorldNormal);",
-          "  vec3 v = normalize(vViewDir);",
-          "  float ndotl = dot(n, normalize(uSunDir));",
-          "  float dayMix = smoothstep(-0.22, 0.45, ndotl);",
-          "  float twilight = exp(-pow((ndotl + 0.04) * 5.0, 2.0));",
-          "  vec3 dayCol = texture2D(uDayMap, vUv).rgb;",
-          "  vec2 cloudUv = vec2(fract(vUv.x + uCloudSpin), vUv.y);",
-          "  vec4 cloudSample = texture2D(uCloudsMap, cloudUv);",
-          "  vec3 litDay = mix(dayCol * (0.76 + 0.38 * dayMix), cloudSample.rgb * (0.86 + 0.32 * dayMix), cloudSample.a * 0.75);",
-          "  vec3 nightCol = texture2D(uNightMap, vUv).rgb * (1.1 + 0.25 * uHoverBoost);",
-          "  float nightMask = smoothstep(0.16, -0.34, ndotl);",
-          "  vec3 baseSurface = mix(nightCol * 0.82 + dayCol * 0.12, litDay, dayMix);",
-          "  baseSurface += uRimColor * twilight * 0.12;",
-          "  float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.1);",
-          "  float sunSideRim = smoothstep(-0.4, 0.8, ndotl);",
-          "  vec3 rimCol = mix(uRimColor, uRimBright, fresnel * 0.72);",
-          "  float rimStrength = fresnel * (0.35 + 0.62 * sunSideRim + 0.16 * uHoverBoost);",
-          "  vec3 finalCol = baseSurface + rimCol * rimStrength + nightCol * nightMask * 0.2;",
-          "  gl_FragColor = vec4(finalCol, 1.0);",
-          "}",
-        ].join("\n"),
-      });
-
-      const earthMesh = new THREE.Mesh(earthGeo, earthMat);
-      planetSystem.add(earthMesh);
-
-      const cloudGeo = new THREE.SphereGeometry(1.158, 60, 60);
-      const cloudMat = new THREE.MeshPhongMaterial({
-        map: cloudsTex,
-        transparent: true,
-        opacity: 0.4,
-        depthWrite: false,
-      });
-      const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
-      planetSystem.add(cloudMesh);
-
-      const atmoGeo = new THREE.SphereGeometry(1.28, 56, 56);
-      const atmoMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.BackSide,
-        uniforms: {
-          uInner: { value: new THREE.Color(0x9adfff) },
-          uOuter: { value: new THREE.Color(0x1d4ed8) },
-          uHover: { value: 0 },
-        },
-        vertexShader: [
-          "varying vec3 vNormal;",
-          "void main() {",
-          "  vNormal = normalize(normalMatrix * normal);",
-          "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
-          "}",
-        ].join("\n"),
-        fragmentShader: [
-          "uniform vec3 uInner;",
-          "uniform vec3 uOuter;",
-          "uniform float uHover;",
-          "varying vec3 vNormal;",
-          "void main() {",
-          "  float rim = pow(clamp(0.68 + vNormal.z, 0.0, 1.0), 3.6);",
-          "  vec3 col = mix(uOuter, uInner, rim);",
-          "  gl_FragColor = vec4(col, rim * (0.58 + uHover * 0.16));",
-          "}",
-        ].join("\n"),
-      });
-      const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
-      planetSystem.add(atmoMesh);
-
-      const ringGroup = new THREE.Group();
-      ringGroup.position.set(0, 0, 0);
-      ringGroup.rotation.set(
-        THREE.MathUtils.degToRad(68),
-        THREE.MathUtils.degToRad(10),
-        THREE.MathUtils.degToRad(-10),
-      );
-      scene.add(ringGroup);
-
-      const ringGeo = new THREE.RingGeometry(1.5, 1.514, 128);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0x6cb8ff,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-      });
-      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-      ringGroup.add(ringMesh);
-
-      const innerOrbitCount = 56;
-      const innerOrbitAngles = new Float32Array(innerOrbitCount);
-      const innerOrbitRadii = new Float32Array(innerOrbitCount);
-      const innerOrbitY = new Float32Array(innerOrbitCount);
-      const innerOrbitPos = new Float32Array(innerOrbitCount * 3);
-
-      for (let i = 0; i < innerOrbitCount; i++) {
-        innerOrbitAngles[i] = hash(i + 1, 7.3) * Math.PI * 2;
-        innerOrbitRadii[i] = 1.4 + hash(i + 1, 19.1) * 0.18;
-        innerOrbitY[i] = (hash(i + 1, 37.7) - 0.5) * 0.12;
+      if (THREE.ACESFilmicToneMapping) {
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
       }
 
-      const innerOrbitGeo = new THREE.BufferGeometry();
-      innerOrbitGeo.setAttribute(
-        "position",
-        new THREE.BufferAttribute(innerOrbitPos, 3),
+      canvasHost.innerHTML = "";
+      canvasHost.appendChild(renderer.domElement);
+
+      renderer.domElement.setAttribute(
+        "aria-label",
+        "Interactive 3D planet Earth",
       );
-      const innerOrbitPoints = new THREE.Points(
-        innerOrbitGeo,
-        new THREE.PointsMaterial({
-          color: 0xbfe4ff,
-          size: 0.032,
+
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+
+      camera.position.set(0, 0, 4.15);
+
+      earthGroup = new THREE.Group();
+
+      earthGroup.rotation.z = THREE.MathUtils.degToRad(-12);
+
+      scene.add(earthGroup);
+
+      /* LIGHTING */
+
+      scene.add(new THREE.AmbientLight(0x526b91, 0.48));
+
+      const sunlight = new THREE.DirectionalLight(0xffffff, 2.15);
+
+      sunlight.position.set(5, 2.2, 5);
+
+      scene.add(sunlight);
+
+      const blueFill = new THREE.PointLight(0x2d78ff, 0.45, 8);
+
+      blueFill.position.set(-4, -1.5, -2);
+
+      scene.add(blueFill);
+
+      try {
+        const [dayMap, normalMap, specularMap, cloudMap, nightMap] =
+          await Promise.all([
+            loadTexture(TEXTURES.day, true),
+            loadTexture(TEXTURES.normal),
+            loadTexture(TEXTURES.specular),
+            loadTexture(TEXTURES.clouds),
+            loadTexture(TEXTURES.night, true),
+          ]);
+
+        if (isDisposed) return;
+
+        /* EARTH SURFACE */
+
+        const earthGeometry = new THREE.SphereGeometry(1, 96, 96);
+
+        const earthMaterial = new THREE.MeshPhongMaterial({
+          map: dayMap,
+
+          normalMap: normalMap,
+
+          normalScale: new THREE.Vector2(0.42, 0.42),
+
+          specularMap: specularMap,
+
+          specular: new THREE.Color(0x526b86),
+
+          shininess: 17,
+        });
+
+        earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
+
+        earthGroup.add(earthMesh);
+
+        /* NIGHT SIDE */
+
+        const nightLayer = createNightLayer(nightMap);
+
+        earthGroup.add(nightLayer);
+
+        /* CLOUD LAYER */
+
+        const cloudGeometry = new THREE.SphereGeometry(1.012, 80, 80);
+
+        const cloudMaterial = new THREE.MeshPhongMaterial({
+          map: cloudMap,
           transparent: true,
-          opacity: 0.75,
+          opacity: 0.34,
           depthWrite: false,
-        }),
-      );
-      ringGroup.add(innerOrbitPoints);
+          side: THREE.DoubleSide,
+        });
 
-      const outerOrbitCount = 40;
-      const outerOrbitAngles = new Float32Array(outerOrbitCount);
-      const outerOrbitRadii = new Float32Array(outerOrbitCount);
-      const outerOrbitY = new Float32Array(outerOrbitCount);
-      const outerOrbitPos = new Float32Array(outerOrbitCount * 3);
+        cloudMesh = new THREE.Mesh(cloudGeometry, cloudMaterial);
 
-      for (let i = 0; i < outerOrbitCount; i++) {
-        outerOrbitAngles[i] = hash(i + 80, 13.7) * Math.PI * 2;
-        outerOrbitRadii[i] = 1.64 + hash(i + 80, 29.4) * 0.24;
-        outerOrbitY[i] = (hash(i + 80, 53.1) - 0.5) * 0.2;
+        earthGroup.add(cloudMesh);
+
+        /* ATMOSPHERE */
+
+        const atmosphere = createAtmosphere();
+
+        earthGroup.add(atmosphere);
+
+        /* SATELLITE */
+
+        satelliteGroup = createSatellite();
+
+        resizeEarth();
+        startAnimation();
+      } catch (error) {
+        console.error("Earth texture loading failed:", error);
+
+        const fallback = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 64, 64),
+
+          new THREE.MeshPhongMaterial({
+            color: 0x1c5fa8,
+            shininess: 24,
+            specular: 0x6aaeff,
+          }),
+        );
+
+        earthMesh = fallback;
+
+        earthGroup.add(fallback);
+
+        earthGroup.add(createAtmosphere());
+
+        resizeEarth();
+        startAnimation();
       }
+    }
 
-      const outerOrbitGeo = new THREE.BufferGeometry();
-      outerOrbitGeo.setAttribute(
-        "position",
-        new THREE.BufferAttribute(outerOrbitPos, 3),
-      );
-      const outerOrbitPoints = new THREE.Points(
-        outerOrbitGeo,
-        new THREE.PointsMaterial({
-          color: 0x4fa3ff,
-          size: 0.025,
-          transparent: true,
-          opacity: 0.48,
-          depthWrite: false,
-        }),
-      );
-      ringGroup.add(outerOrbitPoints);
+    /* ================= RESIZE ================= */
 
-      scene.add(new THREE.AmbientLight(0x09142e, 0.85));
-      const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.8);
-      dirLight.position.copy(sunDir).multiplyScalar(5);
-      scene.add(dirLight);
+    function resizeEarth() {
+      if (!renderer || !camera) return;
 
-      let elapsed = 0;
+      const rect = canvasHost.getBoundingClientRect();
 
-      function updateOrbitBuffer(angles, radii, yArr, posArr, dtSpeed) {
-        for (let i = 0; i < angles.length; i++) {
-          angles[i] += dtSpeed;
-          const r = radii[i];
-          posArr[i * 3] = Math.cos(angles[i]) * r;
-          posArr[i * 3 + 1] = yArr[i];
-          posArr[i * 3 + 2] = Math.sin(angles[i]) * r;
-        }
-      }
+      const width = Math.max(220, rect.width || 460);
+      const height = Math.max(220, rect.height || width);
 
-      function handleResize() {
-        const rect = canvasHostEl.getBoundingClientRect();
-        const boxSize = Math.max(
-          220,
-          Math.round(Math.min(rect.width || 460, rect.height || 460)),
-        );
-        camera.aspect = 1;
-        camera.updateProjectionMatrix();
-        renderer.setSize(boxSize, boxSize, false);
-      }
+      camera.aspect = width / height;
 
-      function animate() {
-        if (isDisposed) {
-          return;
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(width, height, false);
+    }
+
+    /* ================= ANIMATION ================= */
+
+    function animate() {
+      animationId = 0;
+
+      if (isDisposed || !isVisible || !renderer) return;
+
+      const delta = Math.min(clock.getDelta(), 0.04);
+
+      currentRotationY = lerp(currentRotationY, targetRotationY, 0.055);
+
+      currentRotationX = lerp(currentRotationX, targetRotationX, 0.055);
+
+      if (!reducedMotion) {
+        earthGroup.rotation.y += delta * 0.075;
+
+        if (cloudMesh) {
+          cloudMesh.rotation.y += delta * 0.095;
         }
 
-        applyScrollCssVars();
+        if (satelliteGroup) {
+          satelliteAngle += delta * 0.22;
 
-        if (!isVisible) {
-          rafId = 0;
-          return;
-        }
-
-        elapsed += reducedMotion ? 0 : 0.016;
-
-        smoothPointerX = lerp(smoothPointerX, targetPointerX, 0.065);
-        smoothPointerY = lerp(smoothPointerY, targetPointerY, 0.065);
-        smoothHover = lerp(smoothHover, targetHover, 0.08);
-
-        if (!isDragging) {
-          dragVelocityY *= 0.94;
-        }
-
-        const baseSpin = reducedMotion ? 0 : 0.0021;
-        earthMesh.rotation.y +=
-          baseSpin + dragVelocityY + smoothPointerX * 0.003;
-        cloudMesh.rotation.y += baseSpin * 1.28 + dragVelocityY * 1.15;
-        earthMat.uniforms.uCloudSpin.value = elapsed * 0.014;
-        earthMat.uniforms.uHoverBoost.value = smoothHover;
-        atmoMat.uniforms.uHover.value = smoothHover;
-
-        planetSystem.position.x = lerp(
-          planetSystem.position.x,
-          smoothPointerX * 0.04,
-          0.07,
-        );
-        planetSystem.position.y = lerp(
-          planetSystem.position.y,
-          -smoothPointerY * 0.04,
-          0.07,
-        );
-        planetSystem.rotation.x = lerp(
-          planetSystem.rotation.x,
-          smoothPointerY * 0.16,
-          0.07,
-        );
-
-        if (!reducedMotion) {
-          updateOrbitBuffer(
-            innerOrbitAngles,
-            innerOrbitRadii,
-            innerOrbitY,
-            innerOrbitPos,
-            0.0042,
+          satelliteGroup.position.set(
+            Math.cos(satelliteAngle) * 1.55,
+            Math.sin(satelliteAngle) * 1.38,
+            0,
           );
-          updateOrbitBuffer(
-            outerOrbitAngles,
-            outerOrbitRadii,
-            outerOrbitY,
-            outerOrbitPos,
-            -0.0021,
-          );
-          innerOrbitGeo.attributes.position.needsUpdate = true;
-          outerOrbitGeo.attributes.position.needsUpdate = true;
-          ringGroup.rotation.z += 0.0005;
+
+          satelliteGroup.rotation.y = -satelliteAngle;
         }
-
-        const scrollDepthZ = reducedMotion ? 0 : smoothScrollP * 0.35;
-        camera.position.x = lerp(
-          camera.position.x,
-          smoothPointerX * 0.08,
-          0.055,
-        );
-        camera.position.y = lerp(
-          camera.position.y,
-          -smoothPointerY * 0.08,
-          0.055,
-        );
-        camera.position.z = lerp(
-          camera.position.z,
-          baseCamZ + scrollDepthZ - smoothHover * 0.1,
-          0.06,
-        );
-        camera.lookAt(0, 0, 0);
-
-        renderer.render(scene, camera);
-        rafId = requestAnimationFrame(animate);
       }
 
-      handleResize();
-      window.addEventListener("resize", handleResize, { passive: true });
-      animate();
+      earthGroup.rotation.y += currentRotationY * 0.012;
 
-      return function resumeLoop() {
-        if (!rafId && !isDisposed) {
-          rafId = requestAnimationFrame(animate);
-        }
-      };
+      earthGroup.rotation.x = currentRotationX * 0.18;
+
+      renderer.render(scene, camera);
+
+      animationId = requestAnimationFrame(animate);
     }
 
-    let resumeRender = null;
+    function startAnimation() {
+      if (!animationId && isVisible && !isDisposed) {
+        clock.getDelta();
 
-    function startEarth() {
-      if (!resumeRender) {
-        resumeRender = initThreeScene();
-      } else if (isVisible) {
-        resumeRender();
+        animationId = requestAnimationFrame(animate);
       }
     }
 
-    if (window.THREE) {
-      startEarth();
-    } else {
-      window.addEventListener(
-        "load",
-        function () {
-          startEarth();
-        },
-        { once: true },
-      );
+    function stopAnimation() {
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = 0;
+      }
     }
 
-    sceneWrapEl.addEventListener(
-      "pointermove",
-      function (e) {
-        if (reducedMotion) {
-          return;
-        }
-        updatePointerNorm(e.clientX, e.clientY);
-        if (isDragging) {
-          const dx = e.clientX - lastX;
-          lastX = e.clientX;
-          dragVelocityY = clamp(dx * 0.0045, -0.045, 0.045);
-        }
-      },
-      { passive: true },
-    );
+    /* ================= DRAG INTERACTION ================= */
 
-    canvasHostEl.addEventListener("pointerdown", function (e) {
-      if (reducedMotion) {
-        return;
+    canvasHost.addEventListener("pointerdown", (event) => {
+      if (reducedMotion) return;
+
+      dragActive = true;
+      previousPointerX = event.clientX;
+
+      if (canvasHost.setPointerCapture) {
+        try {
+          canvasHost.setPointerCapture(event.pointerId);
+        } catch (_) {}
       }
-      isDragging = true;
-      lastX = e.clientX;
-      if (canvasHostEl.setPointerCapture) {
-        canvasHostEl.setPointerCapture(e.pointerId);
-      }
+    });
+
+    canvasHost.addEventListener("pointermove", (event) => {
+      if (!dragActive || reducedMotion) return;
+
+      const deltaX = event.clientX - previousPointerX;
+
+      previousPointerX = event.clientX;
+
+      targetRotationY = clamp(targetRotationY + deltaX * 0.004, -0.9, 0.9);
     });
 
     function stopDrag() {
-      isDragging = false;
+      dragActive = false;
     }
 
-    canvasHostEl.addEventListener("pointerup", stopDrag);
-    canvasHostEl.addEventListener("pointercancel", stopDrag);
+    canvasHost.addEventListener("pointerup", stopDrag);
+    canvasHost.addEventListener("pointercancel", stopDrag);
+    canvasHost.addEventListener("lostpointercapture", stopDrag);
 
-    sceneWrapEl.addEventListener("pointerleave", function () {
-      isDragging = false;
-      targetPointerX = 0;
-      targetPointerY = 0;
-      targetHover = 0;
-    });
+    /* ================= AUTO RESIZE ================= */
 
-    window.addEventListener("scroll", updateScrollProgress, { passive: true });
-    window.addEventListener("resize", updateScrollProgress, { passive: true });
-    updateScrollProgress();
+    let resizeObserver;
 
-    if (scrollCueLink) {
-      scrollCueLink.addEventListener("click", function (e) {
-        const aboutTarget = document.getElementById("about");
-        if (aboutTarget) {
-          e.preventDefault();
-          aboutTarget.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(resizeEarth);
+      resizeObserver.observe(canvasHost);
+    } else {
+      window.addEventListener("resize", resizeEarth, { passive: true });
     }
+
+    /* ================= VISIBILITY ================= */
 
     if ("IntersectionObserver" in window) {
       const observer = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (entry) {
+        (entries) => {
+          entries.forEach((entry) => {
             isVisible = entry.isIntersecting;
+
             if (isVisible) {
-              updateScrollProgress();
-              startEarth();
+              startAnimation();
+            } else {
+              stopAnimation();
             }
           });
         },
-        { threshold: 0.01 },
+        {
+          threshold: 0.05,
+        },
       );
-      observer.observe(sectionEl);
+
+      observer.observe(section);
     } else {
       isVisible = true;
-      startEarth();
     }
 
-    window.addEventListener("pagehide", function () {
-      isDisposed = true;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    });
+    /* ================= SCROLL BUTTON ================= */
+
+    const scrollButton = section.querySelector(".earth-scroll");
+
+    if (scrollButton) {
+      scrollButton.addEventListener("click", (event) => {
+        const aboutSection = document.getElementById("about");
+
+        if (!aboutSection) return;
+
+        event.preventDefault();
+
+        aboutSection.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    }
+
+    /* ================= CLEANUP ================= */
+
+    window.addEventListener(
+      "pagehide",
+      () => {
+        isDisposed = true;
+
+        stopAnimation();
+
+        if (resizeObserver) {
+          resizeObserver.disconnect();
+        }
+
+        if (renderer) {
+          renderer.dispose();
+        }
+      },
+      { once: true },
+    );
+
+    /* ================= INITIALIZE ================= */
+
+    buildEarth();
   })();
 
   /* ==================== PROJECT DETAIL MODAL ==================== */
